@@ -19,6 +19,8 @@ BASE=/datadisk/labs
 REPO="$BASE/repo"
 ENV_FILE="$HOME/.config/labs.env"
 KEEP=3
+# npm cache on /datadisk: C2's root disk is nearly full.
+export npm_config_cache="$BASE/.npm-cache"
 
 exec 9>"$BASE/.deploy.lock"
 flock -w 600 9 || { echo "another deploy is still running" >&2; exit 1; }
