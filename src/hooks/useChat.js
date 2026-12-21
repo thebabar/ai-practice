@@ -1,21 +1,11 @@
 import { useCallback, useRef, useState } from 'react'
-import { useAuth as useClerkAuth } from '@clerk/clerk-react'
 import { useApiKey } from './useApiKey.js'
 
-const CLERK_ENABLED = Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY)
-
-function useGetClerkTokenEnabled() {
-  const { getToken } = useClerkAuth()
-  return getToken
-}
-function useGetClerkTokenDisabled() {
-  return async () => null
-}
-const useGetClerkToken = CLERK_ENABLED ? useGetClerkTokenEnabled : useGetClerkTokenDisabled
-
-export function useChat({ tier = 'user', systemPrompt } = {}) {
+// Every chat runs on the visitor's own Anthropic key (stored in this browser,
+// set from the key icon in the nav), proxied by /api/chat-user. `tier` is
+// accepted for older callers; there is no server-key tier any more.
+export function useChat({ systemPrompt } = {}) {
   const { key } = useApiKey()
-  const getToken = useGetClerkToken()
 
   const [messages, setMessages] = useState([])
   const [isStreaming, setIsStreaming] = useState(false)
@@ -38,27 +28,12 @@ export function useChat({ tier = 'user', systemPrompt } = {}) {
     }
 
     const headers = { 'content-type': 'application/json' }
-    let endpoint
-    if (tier === 'pro') {
-      if (!CLERK_ENABLED) {
-        finishWithError('Pro tier requires Clerk to be configured')
-        return
-      }
-      const token = await getToken()
-      if (!token) {
-        finishWithError('Sign in to use the pro tier')
-        return
-      }
-      headers['authorization'] = `Bearer ${token}`
-      endpoint = '/api/chat-pro'
-    } else {
-      if (!key) {
-        finishWithError('Set your Anthropic API key first')
-        return
-      }
-      headers['x-api-key'] = key
-      endpoint = '/api/chat-user'
+    if (!key) {
+      finishWithError('Set your Anthropic API key first')
+      return
     }
+    headers['x-api-key'] = key
+    const endpoint = '/api/chat-user'
 
     const controller = new AbortController()
     abortRef.current = controller
@@ -132,7 +107,7 @@ export function useChat({ tier = 'user', systemPrompt } = {}) {
       abortRef.current = null
       setIsStreaming(false)
     }
-  }, [messages, isStreaming, tier, key, getToken, systemPrompt])
+  }, [messages, isStreaming, key, systemPrompt])
 
   const stop = useCallback(() => {
     abortRef.current?.abort()

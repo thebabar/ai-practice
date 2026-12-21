@@ -1,12 +1,10 @@
 // Runs the Vercel-style handlers in api/ as a plain Node server (used on C2).
 // Apache serves dist/ and proxies /api/* here. Binds to localhost only.
-// Secrets (CLERK_SECRET_KEY, ANTHROPIC_API_KEY) come from the environment:
-// on C2, pm2 starts this with `node --env-file=...` (see ops/ecosystem.config.cjs).
+// It holds no API secrets: chats use the visitor's own Anthropic key.
 
 import http from 'node:http'
 import verifyKey from '../api/verify-key.js'
 import chatUser from '../api/chat-user.js'
-import chatPro from '../api/chat-pro.js'
 
 const HOST = process.env.HOST || '127.0.0.1'
 const PORT = Number(process.env.PORT || 3020)
@@ -15,7 +13,6 @@ const MAX_BODY = 1024 * 1024 // 1 MB, matches Apache LimitRequestBody
 const routes = {
   '/api/verify-key': verifyKey,
   '/api/chat-user': chatUser,
-  '/api/chat-pro': chatPro,
 }
 
 function readBody(req) {

@@ -20,8 +20,7 @@ import AIRiskGovernance from './pages/AIRiskGovernance.jsx'
 import AppBuilding from './pages/AppBuilding.jsx'
 import BuildWithClaudeCode from './pages/BuildWithClaudeCode.jsx'
 import AiRoi from './pages/AiRoi.jsx'
-import UseCaseBuilderGate from './pages/UseCaseBuilderGate.jsx'
-import UseCaseBuilderVerify from './pages/UseCaseBuilderVerify.jsx'
+import UseCaseBuilder from './pages/UseCaseBuilder.jsx'
 import SignInPage from './pages/SignInPage.jsx'
 import SignUpPage from './pages/SignUpPage.jsx'
 
@@ -50,8 +49,7 @@ function AppRoutes() {
         <Route path="/app-building" element={<AppBuilding />} />
         <Route path="/build-with-claude-code" element={<BuildWithClaudeCode />} />
         <Route path="/ai-roi" element={<AiRoi />} />
-        <Route path="/use-case-builder" element={<UseCaseBuilderGate />} />
-        <Route path="/use-case-builder/verify" element={<UseCaseBuilderVerify />} />
+        <Route path="/use-case-builder" element={<UseCaseBuilder />} />
         {CLERK_PUBLISHABLE_KEY && (
           <>
             <Route path="/sign-in/*" element={<SignInPage />} />

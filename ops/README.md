@@ -6,7 +6,7 @@ labs.prismskills.ai runs on Prism's C2 server, isolated from the other Prism app
 |---|---|
 | Linux user | `labs-deploy` (no sudo, own group, password locked) |
 | App | `/datadisk/labs/` → `repo/` (git clone of main), `releases/<sha>/`, `current` → live release, `deploy.log` |
-| Secrets | `/home/labs-deploy/.config/labs.env` (600): `CLERK_SECRET_KEY`, `ANTHROPIC_API_KEY`, `VITE_CLERK_PUBLISHABLE_KEY` |
+| Config | `/home/labs-deploy/.config/labs.env` (600): `VITE_CLERK_PUBLISHABLE_KEY` only (public). No server API keys: chats use the visitor's own Anthropic key. |
 | API | `server/api.mjs` on 127.0.0.1:3020, pm2 app `labs-api` under labs-deploy's own pm2 (`pm2-labs-deploy.service`) |
 | Web | Apache vhost `labs.prismskills.ai` serves `current/dist`, proxies `/api/` to :3020. Template: `ops/apache-labs.conf` |
 | Deploy | `/usr/local/bin/labs-deploy` (root-owned copy of `ops/labs-deploy`) |
@@ -21,7 +21,7 @@ Editing `ops/labs-deploy` or `ops/apache-labs.conf` here does not change the ser
 
 ## Who can do what
 
-- Anyone who can merge to `main` gets their code run as `labs-deploy`, which can read the API secrets. Keep `main` protected (PR + review).
+- Anyone who can merge to `main` gets their code run as `labs-deploy` and could change what the site serves, including the page where visitors paste their Anthropic key. Keep `main` protected (PR + review).
 - `labs-deploy` can't sudo or read the other apps on C2.
 
 ## Manual commands (on C2)

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import NavBar from '../components/NavBar.jsx'
-import { useAuth } from '../hooks/useAuth.js'
+import { useApiKey } from '../hooks/useApiKey.js'
 import { useChat } from '../hooks/useChat.js'
 
 // Use-case builder = guided wizard → structured-content blue signal.
@@ -475,8 +475,7 @@ const initialSession = () => ({
 })
 
 export default function UseCaseBuilder() {
-  const { isSignedIn } = useAuth()
-  const hasKey = isSignedIn // pro tier authenticates via Clerk session, not a user-supplied API key
+  const { hasKey } = useApiKey() // chats run on the visitor's own Anthropic key (key icon in the nav)
   const [currentStep, setCurrentStep] = useState('profile')
   const [completed, setCompleted] = useState(new Set())
   const [skipped, setSkipped] = useState(new Set())
@@ -540,8 +539,8 @@ export default function UseCaseBuilder() {
 
       {!hasKey && (
         <div className="ucb-keybar">
-          <strong>Sign-in required.</strong>
-          <span>Your session ended — refresh to sign back in.</span>
+          <strong>Anthropic API key needed.</strong>
+          <span>Add your key with the key icon in the nav. It stays in this browser.</span>
         </div>
       )}
 
@@ -824,7 +823,7 @@ function parseAssessment(text) {
 
 function SkillPane({ active, data, onChange, onAdvance, hasKey }) {
   const [answers, setAnswers] = useState(['', '', '', '', ''])
-  const chat = useChat({ tier: 'pro', systemPrompt: ASSESSMENT_SYSTEM_PROMPT })
+  const chat = useChat({ tier: 'user', systemPrompt: ASSESSMENT_SYSTEM_PROMPT })
   const wasStreamingRef = useRef(false)
 
   const lastMsg = chat.messages[chat.messages.length - 1]
@@ -922,7 +921,7 @@ function SkillPane({ active, data, onChange, onAdvance, hasKey }) {
           ))}
 
           {!hasKey && (
-            <div className="ucb-banner">Sign-in required to run the calibration.</div>
+            <div className="ucb-banner">Add your API key in the nav to run the calibration.</div>
           )}
           {chat.error && <div className="ucb-banner">{friendlyError(chat.error)}</div>}
 
@@ -1050,7 +1049,7 @@ function hasAllSections(parsed, headerDefs) {
 
 function DataPane({ active, data, onChange, onAdvance, hasKey, useCaseAssessment }) {
   const systemPrompt = useMemo(() => buildDataSystemPrompt(useCaseAssessment), [useCaseAssessment])
-  const chat = useChat({ tier: 'pro', systemPrompt })
+  const chat = useChat({ tier: 'user', systemPrompt })
   const [draft, setDraft] = useState('')
   const scrollRef = useRef(null)
 
@@ -1143,7 +1142,7 @@ function DataPane({ active, data, onChange, onAdvance, hasKey, useCaseAssessment
           {chat.messages.map(renderMessage)}
         </div>
 
-        {!hasKey && <div className="ucb-banner">Sign-in required to start the conversation.</div>}
+        {!hasKey && <div className="ucb-banner">Add your API key in the nav to start the conversation.</div>}
         {chat.error && <div className="ucb-banner">{friendlyError(chat.error)}</div>}
 
         {data.confirmed ? (
@@ -1171,7 +1170,7 @@ function DataPane({ active, data, onChange, onAdvance, hasKey, useCaseAssessment
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={hasKey ? 'Type your answer…  (Enter to send, Shift+Enter for newline)' : 'Sign-in required'}
+              placeholder={hasKey ? 'Type your answer…  (Enter to send, Shift+Enter for newline)' : 'Add your API key in the nav first'}
               disabled={!hasKey || chat.isStreaming}
             />
             <button
@@ -1240,7 +1239,7 @@ const USECASE_HEADERS = [
 ]
 
 function UseCasePane({ active, data, onChange, onAdvance, hasKey }) {
-  const chat = useChat({ tier: 'pro', systemPrompt: USECASE_SYSTEM_PROMPT })
+  const chat = useChat({ tier: 'user', systemPrompt: USECASE_SYSTEM_PROMPT })
   const [draft, setDraft] = useState('')
   const scrollRef = useRef(null)
 
@@ -1331,7 +1330,7 @@ function UseCasePane({ active, data, onChange, onAdvance, hasKey }) {
           {chat.messages.map(renderMessage)}
         </div>
 
-        {!hasKey && <div className="ucb-banner">Sign-in required to start the conversation.</div>}
+        {!hasKey && <div className="ucb-banner">Add your API key in the nav to start the conversation.</div>}
         {chat.error && <div className="ucb-banner">{friendlyError(chat.error)}</div>}
 
         {data.confirmed ? (
@@ -1363,7 +1362,7 @@ function UseCasePane({ active, data, onChange, onAdvance, hasKey }) {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={hasKey ? 'Type your answer…  (Enter to send, Shift+Enter for newline)' : 'Sign-in required'}
+              placeholder={hasKey ? 'Type your answer…  (Enter to send, Shift+Enter for newline)' : 'Add your API key in the nav first'}
               disabled={!hasKey || chat.isStreaming}
             />
             <button
@@ -1502,7 +1501,7 @@ function detectPathKind(recommendationText) {
 }
 
 function PathPane({ active, data, onChange, session, onAdvance, markComplete, hasKey }) {
-  const chat = useChat({ tier: 'pro', systemPrompt: PATH_SYSTEM_PROMPT })
+  const chat = useChat({ tier: 'user', systemPrompt: PATH_SYSTEM_PROMPT })
   const wasStreamingRef = useRef(false)
 
   const lastMsg = chat.messages[chat.messages.length - 1]
@@ -1665,7 +1664,7 @@ function extractMockupHtml(text) {
 }
 
 function BuildPane({ active, data, onChange, session, markComplete, hasKey }) {
-  const chat = useChat({ tier: 'pro', systemPrompt: BUILD_SYSTEM_PROMPT })
+  const chat = useChat({ tier: 'user', systemPrompt: BUILD_SYSTEM_PROMPT })
   const wasStreamingRef = useRef(false)
 
   const lastMsg = chat.messages[chat.messages.length - 1]
