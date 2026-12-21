@@ -459,7 +459,7 @@ function friendlyError(err) {
   if (!err) return ''
   const s = String(err)
   if (/\b404\b/.test(s) || /not\s*found/i.test(s) || /could not reach/i.test(s)) {
-    return "Can't reach /api/chat-user — Vite's dev server doesn't serve serverless functions. Run `vercel dev` locally or test on the deployed URL."
+    return "Can't reach /api/chat-user — Vite's dev server doesn't serve the API. Test on the deployed URL (or run node server/api.mjs locally)."
   }
   return `Error: ${s}`
 }

@@ -34,8 +34,8 @@ npm run dev
 
 ## Deploy
 
-```bash
-npx vercel deploy
-```
+Push (or merge) to `main`. GitHub Actions asks Prism's C2 server to build and
+serve `main` at https://labs.prismskills.ai. Details in `ops/README.md`.
 
-Or just push to GitHub — Vercel auto-deploys on every commit.
+The `/api/*` routes don't run under `npm run dev`. To try them locally:
+`npm run build && node --env-file=.env.local server/api.mjs` (port 3020).
