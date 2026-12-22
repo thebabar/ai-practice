@@ -643,7 +643,7 @@ export default function BuildWithClaudeCode() {
               <div className="bwcc-context">
                 <span className="bwcc-context-icon"><FolderOpenIcon size={18} weight="duotone" /></span>
                 <p className="bwcc-context-text">
-                  <strong>Where the app runs:</strong> on your machine at localhost during dev; on a hosted URL once deployed (Vercel auto-deploys this repo from main).
+                  <strong>Where the app runs:</strong> on your machine at localhost during dev; on a hosted URL once deployed (this repo deploys from main on every push).
                 </p>
               </div>
               <div className="bwcc-context">

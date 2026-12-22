@@ -41,6 +41,8 @@
 Token Optimization, Agents/Tools & Context, Vector Embeddings, Temperature & Sampling, Types of LLMs, Image Generation, Introduction to LLMs, Workflow Canvas
 
 ### Auth architecture (3 tiers):
+> **Dec 2026:** Tier 3 removed when hosting moved from Vercel to C2. `api/chat-pro.js` is gone and the Use Case Builder now uses the visitor's own key (Tier 2), so the server holds no `ANTHROPIC_API_KEY` / `CLERK_SECRET_KEY`. Notes below are historical.
+
 - **Tier 1** — no key, no login, all existing activities unchanged
 - **Tier 2** — user brings their own Anthropic key (stored in `localStorage` under `anthropic_api_key`)
 - **Tier 3** — login required, host absorbs API cost (may change later)

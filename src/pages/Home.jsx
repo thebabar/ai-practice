@@ -503,7 +503,7 @@ export default function Home() {
         <div style={{ marginBottom: 'var(--spacing-1)' }}>
           Designed by <strong>Babar M Bhatti</strong> · Dallas AI · PrismSkills.ai
         </div>
-        <div>Built with React + Vite · Deployed on Vercel · thebabar/ai-practice</div>
+        <div>Built with React + Vite · thebabar/ai-practice</div>
       </footer>
     </div>
   )

@@ -179,7 +179,7 @@ export default function ApiKeyModal({ open, onClose }) {
         setStatus({ type: 'err', text: `Key rejected — ${detail}` })
       }
     } catch (e) {
-      setStatus({ type: 'err', text: 'Could not reach /api/verify-key. Run with `vercel dev` or deploy.' })
+      setStatus({ type: 'err', text: 'Could not reach /api/verify-key. The API runs on the deployed site (locally: node server/api.mjs).' })
     } finally {
       setTesting(false)
     }

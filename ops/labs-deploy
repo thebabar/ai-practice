@@ -1,0 +1,86 @@
+#!/bin/bash
+# Deploy labs.prismskills.ai on C2: build origin/main and switch to it.
+#
+# Installed root-owned at /usr/local/bin/labs-deploy (755). This copy in the
+# repo is a template: editing it here changes nothing on the server.
+# It is the forced command of the GitHub Actions key in
+# /home/labs-deploy/.ssh/authorized_keys:
+#   restrict,command="/usr/local/bin/labs-deploy" ssh-ed25519 ...
+# so that key can only "deploy main". Arguments and SSH_ORIGINAL_COMMAND are ignored.
+# Run by hand (as labs-deploy):  sudo -u labs-deploy /usr/local/bin/labs-deploy
+set -euo pipefail
+umask 022
+
+[ "$(id -un)" = labs-deploy ] || { echo "run as labs-deploy" >&2; exit 1; }
+
+export HOME=/home/labs-deploy
+export PATH="$HOME/node/bin:/usr/local/bin:/usr/bin:/bin"
+BASE=/datadisk/labs
+REPO="$BASE/repo"
+ENV_FILE="$HOME/.config/labs.env"
+KEEP=3
+# npm cache on /datadisk: C2's root disk is nearly full.
+export npm_config_cache="$BASE/.npm-cache"
+
+exec 9>"$BASE/.deploy.lock"
+flock -w 600 9 || { echo "another deploy is still running" >&2; exit 1; }
+exec > >(tee -a "$BASE/deploy.log") 2>&1
+
+echo "=== START $(date -u +%FT%TZ) via ${SSH_CONNECTION:+ssh}${SSH_CONNECTION:-local}"
+[ -r "$ENV_FILE" ] || { echo "missing $ENV_FILE" >&2; exit 1; }
+
+cd "$REPO"
+git fetch --quiet origin main
+git reset --hard --quiet origin/main
+SHA=$(git rev-parse --short=12 HEAD)
+echo "main = $SHA $(git log -1 --format=%s)"
+
+REL="$BASE/releases/$SHA"
+if [ -f "$REL/.built" ]; then
+  echo "release $SHA already built"
+else
+  rm -rf "$REL" "$REL.tmp"
+  mkdir -p "$REL.tmp"
+  git archive HEAD | tar -x -C "$REL.tmp"
+  cd "$REL.tmp"
+  npm ci --no-audit --no-fund
+  # Only the public Clerk key goes into the browser bundle.
+  VITE_CLERK_PUBLISHABLE_KEY=$(sed -n 's/^VITE_CLERK_PUBLISHABLE_KEY=//p' "$ENV_FILE" | tr -d '"' | tr -d "'") \
+    npm run build
+  npm prune --omit=dev --no-audit --no-fund
+  touch .built
+  cd "$BASE"
+  mv "$REL.tmp" "$REL"
+fi
+
+PREV=$(readlink "$BASE/current" 2>/dev/null || true)
+ln -sfn "releases/$SHA" "$BASE/current.new"
+mv -T "$BASE/current.new" "$BASE/current"
+
+# A failed (re)start must reach the rollback below, not stop the script (set -e).
+healthy=0
+if pm2 startOrReload "$BASE/current/ops/ecosystem.config.cjs" --update-env; then
+  for _ in $(seq 1 20); do
+    if curl -fsS -o /dev/null http://127.0.0.1:3020/api/healthz; then healthy=1; break; fi
+    sleep 0.5
+  done
+fi
+if [ "$healthy" != 1 ]; then
+  echo "API not healthy on $SHA" >&2
+  if [ -n "$PREV" ] && [ "$PREV" != "releases/$SHA" ]; then
+    echo "rolling back to $PREV" >&2
+    ln -sfn "$PREV" "$BASE/current.new"
+    mv -T "$BASE/current.new" "$BASE/current"
+    pm2 startOrReload "$BASE/current/ops/ecosystem.config.cjs" --update-env
+  fi
+  exit 1
+fi
+pm2 save --force >/dev/null
+
+# Keep the newest $KEEP releases, never the live one.
+LIVE=$(basename "$(readlink "$BASE/current")")
+for old in $(ls -1t "$BASE/releases" | tail -n +$((KEEP + 1))); do
+  [ "$old" = "$LIVE" ] || rm -rf "${BASE:?}/releases/$old"
+done
+
+echo "=== END $(date -u +%FT%TZ) live = $SHA"

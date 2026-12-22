@@ -1,0 +1,43 @@
+# Deploy labs.prismskills.ai on C2 after every push to main.
+#
+# The SSH key in LABS_DEPLOY_SSH_KEY can only run one thing on C2: the
+# server's own /usr/local/bin/labs-deploy (a forced command), which builds
+# origin/main as the unprivileged labs-deploy user. Nothing sent from here is
+# executed, so this workflow carries no script. The secret lives in the
+# c2-production environment, which only the main branch may use.
+name: Deploy to C2
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-c2
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: c2-production
+    timeout-minutes: 15
+    steps:
+      - name: Trigger deploy on C2
+        env:
+          SSH_KEY: ${{ secrets.LABS_DEPLOY_SSH_KEY }}
+          # C2's public host key (not a secret). Fingerprint SHA256:aqFAH341gAGDjSazHH1rbCQixfb7gaETPgkawGWDRJw
+          KNOWN_HOST: 57.151.81.85 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKWt5S4aqhyKaVIADLdwk0KGERzgXJZ73HB5Rl57b9Zc
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "LABS_DEPLOY_SSH_KEY is not set; skipping deploy."
+            exit 0
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/labs_deploy
+          chmod 600 ~/.ssh/labs_deploy
+          printf '%s\n' "$KNOWN_HOST" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/labs_deploy -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 labs-deploy@57.151.81.85

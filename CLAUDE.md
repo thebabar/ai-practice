@@ -10,7 +10,7 @@
 
 ## What this project is
 A collection of interactive AI learning visualizations built with React + Vite.
-- **Live:** https://aibitbybot.vercel.app
+- **Live:** https://labs.prismskills.ai (served from Prism's C2 server; see `ops/README.md`)
 - **Repo:** https://github.com/thebabar/ai-practice
 
 ---
@@ -19,7 +19,7 @@ A collection of interactive AI learning visualizations built with React + Vite.
 ```bash
 npm install     # install dependencies
 npm run dev     # local dev server → http://localhost:5173
-npm run build   # production build (runs before every Vercel deploy)
+npm run build   # production build (runs on C2 on every deploy)
 npm run preview # preview the production build locally
 ```
 There is **no test runner, linter, or Storybook** — these four scripts are the whole toolchain.
@@ -28,7 +28,7 @@ Node version is not pinned; use an active LTS.
 ## Deploy
 ```bash
 git add . && git commit -m "your message" && git push origin main
-# Vercel auto-deploys within ~60s of a push to main
+# GitHub Actions deploys main to C2 (~1-2 min). See ops/README.md.
 ```
 
 ---
@@ -40,13 +40,14 @@ ai-practice/
 ├── index.html                     ← HTML shell · do not modify
 ├── package.json
 ├── vite.config.js                 ← Vite + React plugin · do not modify
-├── api/                            ← Vercel serverless functions (auth + chat)
-│   ├── chat-pro.js                 ← project-key chat endpoint
+├── api/                            ← API handlers (auth + chat), Vercel-style (req,res)
+├── server/api.mjs                  ← Node server that runs api/ on C2 (port 3020)
+├── ops/                            ← C2 deploy script, pm2 config, vhost (see ops/README.md)
 │   ├── chat-user.js                ← bring-your-own-key chat endpoint
 │   ├── verify-key.js               ← API-key validation
 │   └── _lib/anthropic-stream.js    ← shared streaming helper
 └── src/
-    ├── main.jsx                   ← React entry point + loads Prism CSS + mounts analytics · do not modify
+    ├── main.jsx                   ← React entry point + loads Prism CSS · do not modify
     ├── index.css                  ← global reset only · do not modify
     ├── App.jsx                    ← React Router — add new routes here
     ├── styles/
@@ -74,8 +75,7 @@ Only the rows below carry a rule the file won't make obvious:
 | Path | Component | Why it's noted |
 |------|-----------|----------------|
 | `/learn-claude` | `Resources` | path ≠ component name |
-| `/use-case-builder` | `UseCaseBuilderGate` | path ≠ component name; this is the **one page that gates on Clerk** |
-| `/use-case-builder/verify` | `UseCaseBuilderVerify` | paired verify step |
+| `/use-case-builder` | `UseCaseBuilder` | Tier 2: chats use the visitor's own key (no sign-in since Dec 2026) |
 | `/sign-in/*`, `/sign-up/*` | `SignInPage`, `SignUpPage` | **only mounted when `VITE_CLERK_PUBLISHABLE_KEY` is set** |
 
 **Clerk wrapping:** when `VITE_CLERK_PUBLISHABLE_KEY` is set, all routes are wrapped in
@@ -83,7 +83,9 @@ Only the rows below carry a rule the file won't make obvious:
 Clerk is skipped entirely and every non-auth route still works (one `console.info` on boot).
 
 **Auth tiers:** Default = **Tier 1** — no LLM, no API key, no Clerk gating (runs under plain `npm run dev`).
-Only `/use-case-builder` opts into Clerk. Build new pages as Tier 1 unless a spec explicitly says otherwise
+Tier 2 pages (`/board-briefing`, `/use-case-builder`) use the visitor's own Anthropic key via `useChat()`.
+There is **no Tier 3** (server-paid key) any more: `api/chat-pro.js` was removed so C2 holds no API secrets.
+Build new pages as Tier 1 unless a spec explicitly says otherwise
 (recent pages like `/ai-risk-governance` and `/app-building` are deliberately Tier 1).
 
 ---
@@ -95,8 +97,7 @@ Only `/use-case-builder` opts into Clerk. Build new pages as Tier 1 unless a spe
 | `@phosphor-icons/react` (v2) | **all icons** — see Icons below |
 | `recharts` | chart-driven pages (Temperature & Sampling, Board Briefing, etc.) |
 | `@xyflow/react` | Workflow Canvas (node graph) |
-| `@clerk/clerk-react`, `@clerk/backend` | auth + the use-case-builder gate (optional at runtime) |
-| `@vercel/analytics` | mounted app-wide from `src/main.jsx` |
+| `@clerk/clerk-react` | optional nav sign-in (no page is gated on it) |
 
 Clerk is a hard dependency but **optional at runtime** (env-var gated). Don't assume it's active.
 
