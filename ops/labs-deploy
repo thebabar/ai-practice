@@ -26,7 +26,8 @@ exec 9>"$BASE/.deploy.lock"
 flock -w 600 9 || { echo "another deploy is still running" >&2; exit 1; }
 exec > >(tee -a "$BASE/deploy.log") 2>&1
 
-echo "=== START $(date -u +%FT%TZ) via ${SSH_CONNECTION:+ssh}${SSH_CONNECTION:-local}"
+SRC=${SSH_CONNECTION:-}; SRC=${SRC%% *}
+echo "=== START $(date -u +%FT%TZ) via ${SRC:+ssh from }${SRC:-local}"
 [ -r "$ENV_FILE" ] || { echo "missing $ENV_FILE" >&2; exit 1; }
 
 cd "$REPO"
