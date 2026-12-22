@@ -57,12 +57,14 @@ PREV=$(readlink "$BASE/current" 2>/dev/null || true)
 ln -sfn "releases/$SHA" "$BASE/current.new"
 mv -T "$BASE/current.new" "$BASE/current"
 
-pm2 startOrReload "$BASE/current/ops/ecosystem.config.cjs" --update-env
+# A failed (re)start must reach the rollback below, not stop the script (set -e).
 healthy=0
-for _ in $(seq 1 20); do
-  if curl -fsS -o /dev/null http://127.0.0.1:3020/api/healthz; then healthy=1; break; fi
-  sleep 0.5
-done
+if pm2 startOrReload "$BASE/current/ops/ecosystem.config.cjs" --update-env; then
+  for _ in $(seq 1 20); do
+    if curl -fsS -o /dev/null http://127.0.0.1:3020/api/healthz; then healthy=1; break; fi
+    sleep 0.5
+  done
+fi
 if [ "$healthy" != 1 ]; then
   echo "API not healthy on $SHA" >&2
   if [ -n "$PREV" ] && [ "$PREV" != "releases/$SHA" ]; then
